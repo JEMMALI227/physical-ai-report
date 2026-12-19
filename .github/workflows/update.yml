@@ -1,0 +1,39 @@
+name: 更新代表公司行情
+
+on:
+  schedule:
+    # UTC 11:00 = 北京时间 19:00；周一至周五
+    - cron: '0 11 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 更新行情
+        run: python update_quotes.py
+
+      - name: 提交变更
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add 物理AI产业链上下游分析报告.xlsx update_quotes.log
+          if git diff --cached --quiet; then
+            echo "行情无变化，跳过提交"
+          else
+            MSG="chore: 更新行情 $(TZ='Asia/Shanghai' date +'%Y-%m-%d %H:%M')"
+            git commit -m "$MSG"
+            git push
+          fi
